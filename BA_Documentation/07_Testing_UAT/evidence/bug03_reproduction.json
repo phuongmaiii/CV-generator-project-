@@ -1,0 +1,8 @@
+{
+  "test": "BUG-03 reproduction (TC-BND-04)",
+  "executed_at": "2026-12-15T12:38:51",
+  "job_id": 3,
+  "http_status": 503,
+  "duration_s": 0.3,
+  "body": "{\"timestamp\":\"2026-12-15T05:38:51.237Z\",\"status\":503,\"error\":\"Service Unavailable\",\"path\":\"/api/match/job/3/ranked\"}"
+}

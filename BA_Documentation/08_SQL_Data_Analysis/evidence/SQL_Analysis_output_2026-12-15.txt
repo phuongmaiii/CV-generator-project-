@@ -1,0 +1,76 @@
+CREATE VIEW
+CREATE VIEW
+=== Q0. Dataset size & integrity ===
+ gt_rows | research_rows | production_rows | production_http_200 | gt_without_research | gt_missing_scalar | gt_empty_skills | gt_empty_education | gt_empty_experience 
+---------+---------------+-----------------+---------------------+---------------------+-------------------+-----------------+--------------------+---------------------
+     180 |           180 |             180 |                 180 |                   0 |                 0 |               0 |                  0 |                   0
+
+=== A1. CV Extraction Accuracy per field (strict, per-CV) ===
+      extractor      |   field    | evaluated | correct | incorrect | missing | accuracy_pct 
+---------------------+------------+-----------+---------+-----------+---------+--------------
+ production_parse_cv | name       |       180 |       0 |         0 |     180 |         0.00
+ production_parse_cv | email      |       180 |     180 |         0 |       0 |       100.00
+ production_parse_cv | phone      |       180 |       0 |         0 |     180 |         0.00
+ production_parse_cv | skills     |       180 |       0 |         0 |     180 |         0.00
+ production_parse_cv | education  |       180 |       0 |         0 |     180 |         0.00
+ production_parse_cv | experience |       180 |       0 |         0 |     180 |         0.00
+ research_regex_ner  | name       |       180 |       0 |         0 |     180 |         0.00
+ research_regex_ner  | email      |       180 |     180 |         0 |       0 |       100.00
+ research_regex_ner  | phone      |       180 |     180 |         0 |       0 |       100.00
+ research_regex_ner  | skills     |       180 |       6 |       174 |       0 |         3.33
+ research_regex_ner  | education  |       180 |       0 |         0 |     180 |         0.00
+ research_regex_ner  | experience |       180 |       1 |       179 |       0 |         0.56
+
+=== A2. Overall field-level accuracy (6 fields x evaluated CVs) ===
+      extractor      | field_instances | correct | incorrect | missing | overall_accuracy_pct 
+---------------------+-----------------+---------+-----------+---------+----------------------
+ production_parse_cv |            1080 |     180 |         0 |     900 |                16.67
+ research_regex_ner  |            1080 |     367 |       353 |     360 |                33.98
+
+=== A3. Item-level precision / recall / F1 for list fields (exact normalised item match) ===
+      extractor      |   field    | gt_items | extracted_items | matched_items | precision | recall |   f1   
+---------------------+------------+----------+-----------------+---------------+-----------+--------+--------
+ production_parse_cv | experience |      312 |               0 |             0 |           | 0.0000 | 0.0000
+ production_parse_cv | skills     |     1430 |               0 |             0 |           | 0.0000 | 0.0000
+ research_regex_ner  | experience |      312 |             494 |           119 |    0.2409 | 0.3814 | 0.2953
+ research_regex_ner  | skills     |     1430 |            2011 |          1270 |    0.6315 | 0.8881 | 0.7382
+
+=== A4. Production classifier: predicted position vs ground-truth job_title (exact, case-insensitive) ===
+ cvs | exact_match | exact_match_pct | rule_fallback_or_low_conf | undetermined 
+-----+-------------+-----------------+---------------------------+--------------
+ 180 |         176 |           97.78 |                         4 |            0
+
+=== B1. HR Correction Rate - data availability check ===
+ hr_correction_rows |                                   status                                   
+--------------------+----------------------------------------------------------------------------
+                  0 | NO DATA - metric cannot be calculated (edit feature US-08 not implemented)
+
+=== B2. HR Correction Rate by field (returns rows only when real correction data exists) ===
+ field_name | corrections | candidates_affected | pct_of_reviewed_candidates 
+------------+-------------+---------------------+----------------------------
+
+=== C1. Matching coverage - all candidates in local application DB ===
+ total_candidates | with_matching | without_matching | coverage_pct 
+------------------+---------------+------------------+--------------
+              184 |           184 |                0 |       100.00
+
+=== C2. Matching coverage - the 180 dataset CVs uploaded through POST /api/candidates/upload-cv ===
+ dataset_cvs | uploaded_ok | upload_failed | with_matching | coverage_pct_of_dataset 
+-------------+-------------+---------------+---------------+-------------------------
+         180 |         180 |             0 |           180 |                  100.00
+
+=== C3. Source of saved recommendations (TOPCV real crawl vs DEMO fallback) - dataset candidates ===
+ source | match_rows | candidates 
+--------+------------+------------
+ DEMO   |        540 |        180
+
+=== C4. Distribution of best recommendation score per dataset candidate (UI tiers) ===
+     tier     | candidates |  pct   | min_score | max_score 
+--------------+------------+--------+-----------+-----------
+ 3. Low (<50) |        180 | 100.00 |      9.76 |     36.53
+
+=== C5. Score statistics of saved recommendations (dataset candidates) ===
+ rows | avg_score | median_score | min_score | max_score | zero_score_rows 
+------+-----------+--------------+-----------+-----------+-----------------
+  540 |     22.70 |        22.13 |      9.26 |     36.53 |               0
+

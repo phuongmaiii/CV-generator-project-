@@ -1,0 +1,327 @@
+{
+  "info": {
+    "name": "AI Recruitment Assistant API (Spring Boot + FastAPI)",
+    "_postman_id": "a1b2c3d4-5678-49ab-cdef-1234567890ab",
+    "description": "Postman Collection v2.1 covering all 26 REST operations verified from source code: 20 Spring Boot Backend operations + 6 FastAPI AI Service operations. Set collection variables before running.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "aiBaseUrl", "value": "http://localhost:8000", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "hrToken", "value": "", "type": "string" },
+    { "key": "candidateId", "value": "1", "type": "string" },
+    { "key": "jobPostingId", "value": "1", "type": "string" },
+    { "key": "hrId", "value": "1", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "01. Auth (Spring Boot)",
+      "item": [
+        {
+          "name": "POST Register Account (Candidate or HR)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"hr.demo@fpt.com.vn\",\n  \"password\": \"secret123\",\n  \"fullName\": \"HR Demo\",\n  \"role\": \"HR\",\n  \"companyName\": \"FPT Software\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "POST Login (saves token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "if (json.token) { pm.collectionVariables.set(json.role === 'HR' ? 'hrToken' : 'token', json.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"hr.demo@fpt.com.vn\",\n  \"password\": \"secret123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "GET Current Account (/me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Candidates & CV Upload (Spring Boot)",
+      "item": [
+        {
+          "name": "POST Upload CV PDF (Candidate)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "" },
+                { "key": "fullName", "value": "Candidate Name", "type": "text" },
+                { "key": "email", "value": "candidate@example.com", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/api/candidates/upload-cv"
+          }
+        },
+        {
+          "name": "GET My Applications (Candidate Dashboard)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/candidates/my-applications"
+          }
+        },
+        {
+          "name": "GET Candidate Details by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{hrToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/candidates/{{candidateId}}?jobPostingId={{jobPostingId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "candidates", "{{candidateId}}"],
+              "query": [{ "key": "jobPostingId", "value": "{{jobPostingId}}" }]
+            }
+          }
+        },
+        {
+          "name": "POST Quick Match CV with JD (HR - Backend API only)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{hrToken}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "cv_file", "type": "file", "src": "" },
+                { "key": "jd_text", "value": "Java Spring Boot PostgreSQL REST API Docker", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/api/candidates/match-jd"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Job Postings (Spring Boot)",
+      "item": [
+        {
+          "name": "GET All Jobs (Public)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/jobs" }
+        },
+        {
+          "name": "GET Job by ID (Public)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/jobs/{{jobPostingId}}" }
+        },
+        {
+          "name": "POST Create Job Posting (HR)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{hrToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Java Backend Developer\",\n  \"location\": \"Ho Chi Minh City\",\n  \"deadline\": \"2027-01-31\",\n  \"description\": \"Develop Spring Boot REST APIs and maintain PostgreSQL databases.\",\n  \"requirements\": \"Java 17, Spring Boot, PostgreSQL, Docker, REST API\"\n}"
+            },
+            "url": "{{baseUrl}}/api/jobs"
+          }
+        },
+        {
+          "name": "PUT Update Job Posting (HR)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{hrToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Senior Java Backend Developer\",\n  \"status\": \"OPEN\",\n  \"location\": \"Ha Noi\",\n  \"deadline\": \"2027-02-28\",\n  \"description\": \"Lead backend API development.\",\n  \"requirements\": \"Java, Spring Boot, PostgreSQL, Microservices\"\n}"
+            },
+            "url": "{{baseUrl}}/api/jobs/{{jobPostingId}}"
+          }
+        },
+        {
+          "name": "DELETE Job Posting (HR)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{hrToken}}" }],
+            "url": "{{baseUrl}}/api/jobs/{{jobPostingId}}"
+          }
+        },
+        {
+          "name": "GET My Company Jobs (HR Dashboard)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{hrToken}}" }],
+            "url": "{{baseUrl}}/api/jobs/hr/my-company-jobs"
+          }
+        },
+        {
+          "name": "GET My Jobs by HR ID (Legacy)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{hrToken}}" }],
+            "url": "{{baseUrl}}/api/jobs/hr/{{hrId}}/my-jobs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Matching (Spring Boot)",
+      "item": [
+        {
+          "name": "GET Saved Matches for Candidate",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/match/candidate/{{candidateId}}"
+          }
+        },
+        {
+          "name": "POST Refresh TopCV Matches for Candidate",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/match/candidate/{{candidateId}}/refresh"
+          }
+        },
+        {
+          "name": "GET Ranked Candidates for Job (HR)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{hrToken}}" }],
+            "url": "{{baseUrl}}/api/match/job/{{jobPostingId}}/ranked"
+          }
+        },
+        {
+          "name": "POST Compute & Save Single Pair Match",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{hrToken}}" }],
+            "url": "{{baseUrl}}/api/match/{{candidateId}}/{{jobPostingId}}"
+          }
+        },
+        {
+          "name": "GET Stored Match Scores for Job (HR)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{hrToken}}" }],
+            "url": "{{baseUrl}}/api/match/job/{{jobPostingId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Admin (Spring Boot)",
+      "item": [
+        {
+          "name": "POST Seed Jobs from External API (ADMIN role required)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/admin/seed-jobs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. AI Service (FastAPI - No Auth Required [BUG-05])",
+      "item": [
+        {
+          "name": "POST /parse-cv",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "file", "type": "file", "src": "" }]
+            },
+            "url": "{{aiBaseUrl}}/parse-cv"
+          }
+        },
+        {
+          "name": "POST /classify/industry",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cv_text\": \"Software engineer experienced with Java, Spring Boot, PostgreSQL, Docker.\"\n}"
+            },
+            "url": "{{aiBaseUrl}}/classify/industry"
+          }
+        },
+        {
+          "name": "POST /classify/position",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cv_text\": \"Experienced Spring Boot Java Backend Developer building RESTful API microservices\"\n}"
+            },
+            "url": "{{aiBaseUrl}}/classify/position"
+          }
+        },
+        {
+          "name": "POST /match-score",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cv_text\": \"Java Spring Boot PostgreSQL REST API Docker\",\n  \"job_description\": \"Hiring Backend Developer with Java Spring Boot PostgreSQL\"\n}"
+            },
+            "url": "{{aiBaseUrl}}/match-score"
+          }
+        },
+        {
+          "name": "POST /match-scores (Batch <= 100 CVs)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"job_description\": \"Hiring Backend Developer with Java Spring Boot PostgreSQL\",\n  \"candidates\": [\n    { \"candidate_id\": 1, \"cv_text\": \"Java Spring Boot PostgreSQL REST API\" },\n    { \"candidate_id\": 2, \"cv_text\": \"React TypeScript HTML CSS Vite\" }\n  ]\n}"
+            },
+            "url": "{{aiBaseUrl}}/match-scores"
+          }
+        },
+        {
+          "name": "POST /match-topcv",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"keyword\": \"Backend Developer\",\n  \"cv_text\": \"Java Spring Boot SQL Docker\",\n  \"candidate_id\": \"1\"\n}"
+            },
+            "url": "{{aiBaseUrl}}/match-topcv"
+          }
+        }
+      ]
+    }
+  ]
+}

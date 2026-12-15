@@ -1,0 +1,20 @@
+# Local test override (added for BA test execution - does not change the original docker-compose.yml)
+# Usage:
+#   $env:POSTGRES_PASSWORD = "<choose-a-local-password>"
+#   docker compose -f docker-compose.yml -f docker-compose.localtest.yml up -d postgres
+# Notes:
+#   - Host port 5433 is used because a native PostgreSQL service may already occupy 5432.
+#   - The password is read from the POSTGRES_PASSWORD environment variable (not hardcoded).
+#   - A dedicated volume (pgdata_localtest) is used so no existing data volume is touched.
+services:
+  postgres:
+    container_name: cv_postgres_localtest
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before starting}
+    ports: !override
+      - "5433:5432"
+    volumes: !override
+      - pgdata_localtest:/var/lib/postgresql/data
+
+volumes:
+  pgdata_localtest:

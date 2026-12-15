@@ -1,0 +1,87 @@
+{
+  "TC-ERR-02": {
+    "expected": "HTTP 504 + 'Khong ket noi duoc dich vu AI...'",
+    "actual": "HTTP 504 in 0.1s; body={'error': 'Khong ket noi duoc dich vu AI, vui long thu lai sau'}",
+    "status": "Pass",
+    "evidence": "FastAPI process stopped; POST /api/candidates/upload-cv",
+    "executed_at": "2026-12-15T12:30:31"
+  },
+  "TC-VAL-04": {
+    "expected": "HTTP 403 + message requiring @fpt.com.vn",
+    "actual": "HTTP 403; body={'message': 'Đăng ký từ chối: HR của FPT Software bắt buộc phải sử dụng email đuôi @fpt.com.vn'}",
+    "status": "Pass",
+    "evidence": "POST /api/auth/register role=HR company=FPT Software email=@gmail.com",
+    "executed_at": "2026-12-15T12:30:51"
+  },
+  "TC-VAL-05": {
+    "expected": "Backend HTTP 400 (min=6); frontend shows error",
+    "actual": "Backend HTTP 400; body={'timestamp': '2026-12-15T05:30:51.407Z', 'status': 400, 'error': 'Bad Request', 'path': '/api/auth/register'}",
+    "status": "Pass",
+    "evidence": "POST /api/auth/register password='12345' (API level only)",
+    "executed_at": "2026-12-15T12:30:51"
+  },
+  "TC-FNC-03": {
+    "expected": "Create/Update/Delete succeed; companyName forced to HR company",
+    "actual": "POST 200 (companyName=FPT Software); PUT 200 (location=Ha Noi); listed=True; DELETE 200",
+    "status": "Pass",
+    "evidence": "API level: POST/PUT/DELETE /api/jobs, GET /api/jobs/hr/my-company-jobs (UI not driven by this script)",
+    "executed_at": "2026-12-15T12:30:52"
+  },
+  "TC-ERR-03": {
+    "expected": "HTTP 404 Not Found (business expectation)",
+    "actual": "HTTP 500; body={'timestamp': '2026-12-15T05:30:52.473Z', 'status': 500, 'error': 'Internal Server Error', 'path': '/api/jobs/999999'}",
+    "status": "Fail",
+    "evidence": "PUT /api/jobs/999999 with HR token",
+    "executed_at": "2026-12-15T12:30:52"
+  },
+  "TC-FNC-01": {
+    "expected": "2 independent applications on dashboard",
+    "actual": "upload1 HTTP 201 (position=Software Architect); upload2 HTTP 201 (position=Data Analyst); my-applications=[(2, 'Data Analyst', 3, 22.82), (1, 'Software Architect', 3, 32.15)]",
+    "status": "Pass",
+    "evidence": "POST /api/candidates/upload-cv x2, GET /api/candidates/my-applications",
+    "executed_at": "2026-12-15T12:30:57"
+  },
+  "TC-FNC-02": {
+    "expected": "Refresh returns 200 and re-saves application_matches",
+    "actual": "before=3 rows; refresh HTTP 200; after=3 rows; sources=['DEMO']; matchIds changed=True",
+    "status": "Pass",
+    "evidence": "API level: POST /api/match/candidate/{id}/refresh (UI toast not verified here)",
+    "executed_at": "2026-12-15T12:30:59"
+  },
+  "TC-FNC-04": {
+    "expected": "Ranked list sorted desc; preview returns cvText",
+    "actual": "ranked HTTP 200; 2 candidates; scores=[72.3, 6.0]; sorted_desc=True; preview HTTP 200 cvText_len=1283",
+    "status": "Pass",
+    "evidence": "GET /api/match/job/{id}/ranked, GET /api/candidates/{id}?jobPostingId=",
+    "executed_at": "2026-12-15T12:30:59"
+  },
+  "TC-SEC-01": {
+    "expected": "HTTP 403 for all cross-company requests",
+    "actual": "PUT 403; DELETE 403; GET ranked 403; GET candidate 403",
+    "status": "Pass",
+    "evidence": "HR (VNG) token against FPT job/candidate",
+    "executed_at": "2026-12-15T12:30:59"
+  },
+  "TC-SEC-02": {
+    "expected": "Upload stores account email/name; candidate POST /api/jobs -> 401",
+    "actual": "upload HTTP 201 stored email=cand_760167@test.local fullName=Candidate Real; POST /api/jobs as CANDIDATE HTTP 401",
+    "status": "Pass",
+    "evidence": "Spoofed form fields email=fake@other.com fullName='Fake Name'",
+    "executed_at": "2026-12-15T12:31:01"
+  },
+  "TC-BND-03": {
+    "expected": "Fresh token 200; issued 23h50m ago -> 200; issued 24h ago -> 401",
+    "actual": "fresh=200; issued 23h50m ago=200; issued 24h00m ago=401",
+    "status": "Pass",
+    "evidence": "token_issued_at of a dedicated test account shifted relative to its stored value; GET /api/auth/me. (Attempt 1 discarded: test-design error, DB now() is UTC while app stores JVM local time)",
+    "executed_at": "2026-12-15T12:31:49"
+  },
+  "_meta": {
+    "run_id": "760167",
+    "job_id": 1,
+    "candidate_ids": [
+      2,
+      1
+    ]
+  }
+}

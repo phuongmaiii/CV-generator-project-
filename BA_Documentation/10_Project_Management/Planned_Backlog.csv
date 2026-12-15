@@ -1,0 +1,31 @@
+Epic,Story ID,User Story,Task,Priority,Status,Acceptance Criteria,Dependency,Source
+EP-01 Account & Access,US-01,As an HR I want to register with my corporate email so that company postings are protected,Domain check for 4 configured companies in AuthController,High,Done (in code),AC-01.1 / AC-01.2 / AC-01.3,-,FRD FR-01; verified TC-VAL-04
+EP-01 Account & Access,US-01,As an HR I want to register with my corporate email so that company postings are protected,Frontend: enforce password min length 6 before submit,Medium,To Do,AC-01.2,-,FRD FR-01 Gap
+EP-01 Account & Access,US-02,As a Candidate I want secure login with session validation so that my data stays private,UUID token with 24h TTL (AuthUtil),High,Done (in code),AC-02.1 / AC-02.2 / AC-02.3,-,FRD FR-01; verified TC-BND-03
+EP-01 Account & Access,US-02,As a Candidate I want secure login with session validation so that my data stays private,Fix HR logout to call AuthContext.logout (BUG-02),Medium,To Do,AC-02.3,-,BUG-02
+EP-01 Account & Access,US-02,As a Candidate I want secure login with session validation so that my data stays private,Fix RoleSelect navigation to existing route (BUG-01),Medium,To Do,-,-,BUG-01
+EP-01 Account & Access,-,Technical enabler,Centralise auth in Spring Security filter; protect GET /api/jobs if required,Low,To Do,-,-,Architecture G-06
+EP-02 CV Processing,US-03,As a Candidate I want to upload my PDF CV multiple times so that each application is kept,Upload + /parse-cv + new Candidate per upload,High,Done (in code),AC-03.1 / AC-03.2 / AC-03.3,-,FRD FR-02; verified TC-FNC-01 TC-ERR-02
+EP-02 CV Processing,US-03,As a Candidate I want to upload my PDF CV multiple times so that each application is kept,Persist phone returned by /parse-cv into candidates.phone (BUG-04),High,To Do,AC-03.1,-,BUG-04
+EP-02 CV Processing,US-03,As a Candidate I want to upload my PDF CV multiple times so that each application is kept,Extend phone regex to international formats (TC-API-02),Medium,To Do,AC-03.1,-,TC-API-02 Fail
+EP-02 CV Processing,US-03,As a Candidate I want to upload my PDF CV multiple times so that each application is kept,Integrate name / skills / education / experience extraction into production,High,To Do,AC-03.1,Research NER pipeline,SQL_Results (production extracts only email/phone)
+EP-02 CV Processing,-,Technical enabler,Pin scikit-learn version used to train models (BUG-06),Low,To Do,-,-,BUG-06
+EP-03 Job Matching for Candidates,US-04,As a Candidate I want saved job recommendations with source labels and refresh,Persist application_matches + refresh endpoint + DEMO tag,High,Done (in code),AC-04.1 / AC-04.2 / AC-04.3,US-03,FRD FR-03; verified TC-FNC-02
+EP-03 Job Matching for Candidates,US-04,As a Candidate I want saved job recommendations with source labels and refresh,Move TopCV crawl to async job (G-04),Low,To Do,-,US-03,Architecture G-04
+EP-04 HR Job Management,US-05,As an HR I want to create/edit/delete job postings for my company,CRUD /api/jobs with company ownership check,High,Done (in code),AC-05.1 / AC-05.2 / AC-05.3,US-01,FRD FR-04; verified TC-FNC-03 TC-SEC-01
+EP-04 HR Job Management,US-05,As an HR I want to create/edit/delete job postings for my company,Return 404 instead of 500 for unknown job id (TC-ERR-03),Medium,To Do,AC-05.3,-,TC-ERR-03
+EP-04 HR Job Management,US-05,As an HR I want to create/edit/delete job postings for my company,Add server-side @Valid on job payload,Medium,To Do,AC-05.2,-,FRD FR-04 Gap
+EP-05 Candidate Screening for HR,US-06,As an HR I want a ranked candidate list and CV preview for my job,Batch /match-scores + ranked endpoint + preview with ownership,High,Done (in code),AC-06.1 / AC-06.2 / AC-06.3,US-03 US-05,FRD FR-05/06; verified TC-FNC-04
+EP-05 Candidate Screening for HR,US-06,As an HR I want a ranked candidate list and CV preview for my job,Chunk ranked scoring in batches of <=100 (BUG-03),High,To Do,AC-06.3,-,BUG-03
+EP-05 Candidate Screening for HR,US-06,As an HR I want a ranked candidate list and CV preview for my job,Server-side pagination for /ranked,Medium,To Do,AC-06.1,BUG-03 fix,API doc Gap
+EP-05 Candidate Screening for HR,US-07,As an HR I want to quick-match an ad-hoc CV with a pasted JD,Build UI for POST /api/candidates/match-jd,Low,To Do,AC-07.1 / AC-07.2,-,FRD FR-07 Partially Implemented
+EP-05 Candidate Screening for HR,US-07,As an HR I want to quick-match an ad-hoc CV with a pasted JD,Inject configured RestTemplate (timeouts) into AiMatchingService (BUG-05),Medium,To Do,AC-07.3,-,BUG-05
+EP-06 HR Review & Correction,US-08,As an HR I want to review and edit AI-extracted fields with change tracking,Validate wireframe with HR participants (UAT-S06/S07),High,To Do,AC-08.1,UAT session,06_Wireframes_User_Journey
+EP-06 HR Review & Correction,US-08,As an HR I want to review and edit AI-extracted fields with change tracking,Create candidate_field_corrections table (migration),High,To Do,AC-08.1 / AC-08.3,-,08_SQL Database_Schema.sql (eval.hr_field_correction)
+EP-06 HR Review & Correction,US-08,As an HR I want to review and edit AI-extracted fields with change tracking,Implement PUT /api/candidates/{id} with validation + transactional audit,High,To Do,AC-08.1 / AC-08.2 / AC-08.3,Table migration,FRD FR-09
+EP-06 HR Review & Correction,US-08,As an HR I want to review and edit AI-extracted fields with change tracking,Edit mode on CandidateDetails page (AI vs Edited badges),High,To Do,AC-08.1 / AC-08.2,PUT endpoint,US-08_Wireframe
+EP-06 HR Review & Correction,US-08,As an HR I want to review and edit AI-extracted fields with change tracking,Report HR Correction Rate from audit table,Medium,To Do,-,Real HR edits,Metric_Definitions B
+EP-07 Security & Platform,-,Technical enabler,Internal API key between Spring Boot and FastAPI (BUG-05),High,To Do,-,-,BUG-05 / G-01
+EP-07 Security & Platform,-,Technical enabler,Document JVM timezone requirement (-Duser.timezone) for local run (ENV-01),Low,Done (documented),-,-,Test_Cases_and_UAT ENV-01
+EP-08 Discovery & Validation,-,Research,Conduct 2-3 HR discovery interviews and validate As-is,High,To Do,-,-,09_Discovery_Research
+EP-08 Discovery & Validation,-,Research,Run UAT with >=1 real HR participant,High,To Do,-,Local stack,07_Testing_UAT UAT_Test_Plan

@@ -1,0 +1,501 @@
+openapi: 3.0.3
+info:
+  title: AI Recruitment Assistant API (Spring Boot & FastAPI)
+  version: 1.0.0
+  description: >
+    Đặc tả OpenAPI 3.0 đối chiếu trực tiếp từ source code thực tế của dự án
+    AI Recruitment Assistant (backend-service & ai-service).
+servers:
+  - url: http://localhost:8080
+    description: Spring Boot Backend (Local)
+  - url: https://cv-generator-project.onrender.com
+    description: Spring Boot Backend (Production - Render)
+  - url: http://localhost:8000
+    description: FastAPI AI Service (Local)
+  - url: https://cv-ai-engine.onrender.com
+    description: FastAPI AI Service (Production - Render)
+
+components:
+  securitySchemes:
+    BearerUuidAuth:
+      type: http
+      scheme: bearer
+      description: UUID token lưu trên bảng accounts, hết hạn sau 24 giờ (AuthUtil).
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [email, password, fullName, role]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 6, maxLength: 50 }
+        fullName: { type: string, maxLength: 100 }
+        role: { type: string, enum: [CANDIDATE, HR] }
+        companyName: { type: string, nullable: true }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    AuthResponse:
+      type: object
+      properties:
+        token: { type: string }
+        role: { type: string }
+        accountId: { type: integer, format: int64 }
+        email: { type: string }
+        fullName: { type: string }
+        companyName: { type: string, nullable: true }
+    Candidate:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        fullName: { type: string }
+        email: { type: string }
+        accountId: { type: integer, format: int64 }
+        phone: { type: string, nullable: true }
+        skills: { type: string, nullable: true }
+        resumeUrl: { type: string, nullable: true }
+        industry: { type: string, nullable: true }
+        position: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    JobPosting:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        postedBy: { type: integer, format: int64 }
+        title: { type: string }
+        companyName: { type: string }
+        location: { type: string }
+        deadline: { type: string, format: date }
+        description: { type: string }
+        requirements: { type: string }
+        status: { type: string, example: OPEN }
+        position: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    ParseCvResponse:
+      type: object
+      properties:
+        text: { type: string }
+        industry: { type: string }
+        industry_confidence: { type: number, format: float }
+        position: { type: string }
+        position_confidence: { type: number, format: float }
+        email: { type: string, nullable: true }
+        phone: { type: string, nullable: true }
+    BatchMatchRequest:
+      type: object
+      required: [job_description, candidates]
+      properties:
+        job_description: { type: string }
+        candidates:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            required: [candidate_id, cv_text]
+            properties:
+              candidate_id: { type: integer }
+              cv_text: { type: string }
+
+paths:
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Đăng ký tài khoản Candidate hoặc HR
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '200':
+          description: Đăng ký thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '400': { description: Dữ liệu không hợp lệ / email đã tồn tại / thiếu công ty HR }
+        '403': { description: Email HR không đúng domain công ty xác thực }
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Đăng nhập và cấp UUID token (TTL 24h)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Đăng nhập thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '401': { description: Sai email hoặc mật khẩu }
+
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: Lấy thông tin phiên đăng nhập hiện tại
+      security: [{ BearerUuidAuth: [] }]
+      responses:
+        '200': { description: Thông tin tài khoản }
+        '401': { description: Token không hợp lệ hoặc đã hết hạn 24h }
+
+  /api/candidates/upload-cv:
+    post:
+      tags: [Candidates]
+      summary: Ứng viên tải lên CV PDF, trích xuất & tự động match TopCV
+      security: [{ BearerUuidAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, fullName, email]
+              properties:
+                file: { type: string, format: binary }
+                fullName: { type: string }
+                email: { type: string }
+      responses:
+        '201':
+          description: Tạo hồ sơ thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Candidate' }
+        '400': { description: File rỗng hoặc không phải định dạng .pdf }
+        '401': { description: Chưa đăng nhập hoặc không phải tài khoản CANDIDATE }
+        '502': { description: FastAPI trả lỗi (vd 422 PDF hỏng/không có text) }
+        '504': { description: Không kết nối được hoặc timeout AI Service }
+
+  /api/candidates/my-applications:
+    get:
+      tags: [Candidates]
+      summary: Lấy danh sách các hồ sơ CV đã nộp của ứng viên
+      security: [{ BearerUuidAuth: [] }]
+      responses:
+        '200': { description: Danh sách CandidateApplicationDto }
+        '401': { description: Không phải CANDIDATE hợp lệ }
+
+  /api/candidates/{id}:
+    get:
+      tags: [Candidates]
+      summary: Xem chi tiết hồ sơ ứng viên và cvText
+      security: [{ BearerUuidAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+        - name: jobPostingId
+          in: query
+          required: false
+          schema: { type: integer, format: int64 }
+      responses:
+        '200': { description: Chi tiết hồ sơ kèm cvText }
+        '403': { description: Không có quyền xem hồ sơ }
+        '404': { description: Không tìm thấy ứng viên }
+
+  /api/candidates/match-jd:
+    post:
+      tags: [Candidates]
+      summary: HR so khớp nhanh 1 CV PDF với văn bản JD (Chưa có Frontend UI)
+      security: [{ BearerUuidAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [cv_file, jd_text]
+              properties:
+                cv_file: { type: string, format: binary }
+                jd_text: { type: string }
+      responses:
+        '200': { description: Trả về match_score }
+        '400': { description: Thiếu file CV hoặc JD }
+        '401': { description: Chỉ HR được phép sử dụng }
+        '500': { description: Lỗi xử lý AI Engine }
+
+  /api/jobs:
+    get:
+      tags: [Jobs]
+      summary: Lấy tất cả tin tuyển dụng (Public)
+      responses:
+        '200': { description: Danh sách JobPosting }
+    post:
+      tags: [Jobs]
+      summary: HR tạo tin tuyển dụng mới
+      security: [{ BearerUuidAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JobPosting' }
+      responses:
+        '200': { description: Tạo tin thành công }
+        '401': { description: Không có quyền HR }
+
+  /api/jobs/{id}:
+    get:
+      tags: [Jobs]
+      summary: Lấy chi tiết 1 tin tuyển dụng (Public)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200': { description: Chi tiết JobPosting }
+    put:
+      tags: [Jobs]
+      summary: HR cập nhật tin tuyển dụng thuộc công ty mình
+      security: [{ BearerUuidAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JobPosting' }
+      responses:
+        '200': { description: Cập nhật thành công }
+        '401': { description: Phiên đăng nhập không hợp lệ }
+        '403': { description: Không có quyền sửa tin của công ty khác }
+    delete:
+      tags: [Jobs]
+      summary: HR xóa tin tuyển dụng thuộc công ty mình
+      security: [{ BearerUuidAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200': { description: Xóa thành công }
+        '401': { description: Phiên đăng nhập không hợp lệ }
+        '403': { description: Không có quyền xóa tin của công ty khác }
+
+  /api/jobs/hr/my-company-jobs:
+    get:
+      tags: [Jobs]
+      summary: Lấy danh sách tin tuyển dụng của công ty HR đang đăng nhập
+      security: [{ BearerUuidAuth: [] }]
+      responses:
+        '200': { description: Danh sách JobPosting }
+        '401': { description: Phiên đăng nhập không hợp lệ }
+
+  /api/match/candidate/{candidateId}:
+    get:
+      tags: [Matching]
+      summary: Lấy danh sách việc làm gợi ý đã lưu cho hồ sơ ứng viên
+      security: [{ BearerUuidAuth: [] }]
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200': { description: Page<MatchResultDto> }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải chủ sở hữu hồ sơ }
+        '404': { description: Không tìm thấy ứng viên }
+
+  /api/match/candidate/{candidateId}/refresh:
+    post:
+      tags: [Matching]
+      summary: Crawl lại TopCV và cập nhật kết quả match cho ứng viên
+      security: [{ BearerUuidAuth: [] }]
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200': { description: Page<MatchResultDto> đã cập nhật }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải chủ sở hữu hồ sơ }
+        '404': { description: Không tìm thấy ứng viên }
+
+  /api/match/job/{jobPostingId}/ranked:
+    get:
+      tags: [Matching]
+      summary: Xếp hạng ứng viên theo AI Score cho tin tuyển dụng
+      security: [{ BearerUuidAuth: [] }]
+      parameters:
+        - name: jobPostingId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200': { description: Page danh sách ứng viên xếp hạng giảm dần }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không có quyền xem tin tuyển dụng này }
+        '503': { description: AI Service lỗi hoặc vượt giới hạn 100 CV }
+
+  /api/jobs/hr/{hrId}/my-jobs:
+    get:
+      tags: [Jobs]
+      summary: Legacy - jobs posted by this HR account (hrId must equal caller id)
+      security: [{ BearerUuidAuth: [] }]
+      parameters:
+        - name: hrId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200': { description: Danh sách JobPosting }
+        '403': { description: Từ chối truy cập }
+
+  /api/match/{candidateId}/{jobPostingId}:
+    post:
+      tags: [Matching]
+      summary: Compute and store one candidate-job score in match_scores (not called by frontend)
+      security: [{ BearerUuidAuth: [] }]
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+        - name: jobPostingId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200': { description: Saved MatchScore entity }
+        '400': { description: Candidate has no cv_text }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không có quyền }
+        '404': { description: Candidate hoặc job không tồn tại }
+
+  /api/match/job/{jobPostingId}:
+    get:
+      tags: [Matching]
+      summary: List stored match_scores rows for a job (not called by frontend)
+      security: [{ BearerUuidAuth: [] }]
+      parameters:
+        - name: jobPostingId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200': { description: List<MatchScore> }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không có quyền }
+        '404': { description: Không tìm thấy tin tuyển dụng }
+
+  /api/admin/seed-jobs:
+    post:
+      tags: [Admin]
+      summary: Kích hoạt seed tin tuyển dụng mẫu (yêu cầu role ADMIN)
+      security: [{ BearerUuidAuth: [] }]
+      responses:
+        '200': { description: Đã kích hoạt seed job }
+        '403': { description: Từ chối truy cập }
+
+  /parse-cv:
+    post:
+      tags: [AI Service - FastAPI]
+      summary: Trích xuất text PDF, phân loại SVM/Rule-based & regex contact
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200':
+          description: Kết quả phân tích CV
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ParseCvResponse' }
+        '422': { description: Sai định dạng PDF, file rỗng hoặc không đọc được text }
+
+  /classify/industry:
+    post:
+      tags: [AI Service - FastAPI]
+      summary: Classify industry from CV text (SVM, rule-based fallback if confidence < 0.3)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cv_text]
+              properties:
+                cv_text: { type: string }
+      responses:
+        '200': { description: '{predicted_label, confidence}' }
+        '422': { description: Thiếu cv_text }
+
+  /classify/position:
+    post:
+      tags: [AI Service - FastAPI]
+      summary: Classify target position from CV text (SVM, rule-based fallback if confidence < 0.3)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cv_text]
+              properties:
+                cv_text: { type: string }
+      responses:
+        '200': { description: '{predicted_label, confidence}' }
+        '422': { description: Thiếu cv_text }
+
+  /match-score:
+    post:
+      tags: [AI Service - FastAPI]
+      summary: Score one CV against one JD (0.55 TF-IDF + 0.45 keyword overlap)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cv_text: { type: string, description: 'alias cvText' }
+                job_description: { type: string, description: 'alias jobDescription' }
+      responses:
+        '200': { description: '{match_score, match_percent}; 0.0 when either text is empty' }
+
+  /match-scores:
+    post:
+      tags: [AI Service - FastAPI]
+      summary: Chấm điểm batch tối đa 100 CV so với 1 JD
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BatchMatchRequest' }
+      responses:
+        '200': { description: Danh sách match_percent theo candidate_id }
+        '422': { description: Vượt quá 100 CV trong một lần gọi }
+
+  /match-topcv:
+    post:
+      tags: [AI Service - FastAPI]
+      summary: Crawl TopCV theo từ khóa & chấm điểm (fallback DEMO khi lỗi)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [keyword]
+              properties:
+                keyword: { type: string }
+                cv_text: { type: string }
+                candidate_id: { type: string }
+      responses:
+        '200': { description: Danh sách tin tuyển dụng đã chấm điểm kèm source TOPCV/DEMO }

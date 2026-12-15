@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>US-08 Wireframe – HR reviews & edits extracted CV information</title>
+<style>
+  :root { --primary:#23433A; --paper:#F3F4EF; --raised:#FFFFFF; --border:#D9DBD3; --ink:#1F2421; --muted:#6B706A;
+          --ai:#E8EEF7; --ai-ink:#2F5B8F; --edit:#FFF4D6; --edit-ink:#8A5A00; --err:#C0392B; --ok:#2F6B4F; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:'Inter','Segoe UI',system-ui,sans-serif; background:#E9EAE4; color:var(--ink); font-size:13px; }
+  .sheet { width:1280px; padding:24px; }
+  .title { font-size:18px; font-weight:700; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 16px; }
+  .frame { background:var(--paper); border:2px dashed #9BA095; border-radius:10px; padding:0; margin-bottom:28px; position:relative; }
+  .frame-label { position:absolute; top:-12px; left:16px; background:#1F2421; color:#fff; font-size:11px; padding:3px 8px; border-radius:4px; letter-spacing:.3px; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; padding:16px 24px; border-bottom:1px solid var(--border); background:var(--raised); border-radius:10px 10px 0 0; }
+  .btn { display:inline-block; padding:7px 14px; border-radius:6px; border:1px solid var(--border); background:#fff; font-weight:600; font-size:12px; }
+  .btn.primary { background:var(--primary); border-color:var(--primary); color:#fff; }
+  .btn.disabled { opacity:.45; }
+  .btn.ghost { color:var(--primary); border-color:var(--primary); }
+  .content { display:grid; grid-template-columns: 1.35fr 1fr; gap:20px; padding:20px 24px; }
+  .card { background:var(--raised); border:1px solid var(--border); border-radius:10px; padding:16px 18px; }
+  .card h3 { margin:0 0 12px; font-size:14px; }
+  .summary { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:0 24px; margin-top:20px; }
+  .kv .k { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.4px; }
+  .kv .v { font-weight:600; margin-top:2px; }
+  .legend { display:flex; gap:14px; align-items:center; font-size:11px; color:var(--muted); margin-bottom:12px; }
+  .badge { display:inline-block; font-size:10px; font-weight:700; padding:2px 7px; border-radius:10px; }
+  .b-ai { background:var(--ai); color:var(--ai-ink); }
+  .b-edit { background:var(--edit); color:var(--edit-ink); }
+  .b-miss { background:#F6E3E1; color:var(--err); }
+  .b-ro { background:#EDEEE9; color:var(--muted); }
+  .field { display:grid; grid-template-columns:150px 1fr; gap:10px; padding:9px 0; border-top:1px solid #EEF0EA; align-items:start; }
+  .field:first-of-type { border-top:none; }
+  .label { font-weight:600; padding-top:7px; }
+  .label .req { color:var(--err); }
+  .input { border:1px solid var(--border); border-radius:6px; padding:7px 10px; background:#fff; min-height:32px; display:flex; justify-content:space-between; align-items:center; }
+  .input.edited { border-color:#E0B24D; background:#FFFCF2; }
+  .input.error { border-color:var(--err); background:#FFF7F6; }
+  .input.readonly { background:#F5F6F2; color:var(--muted); }
+  .hint { font-size:11px; color:var(--muted); margin-top:4px; }
+  .errmsg { font-size:11px; color:var(--err); margin-top:4px; font-weight:600; }
+  .orig { font-size:11px; color:var(--edit-ink); margin-top:4px; }
+  .orig s { color:var(--muted); }
+  .tags span { display:inline-block; border:1px solid var(--border); border-radius:4px; padding:2px 7px; margin:2px 4px 2px 0; background:#FAFAF7; font-size:11px; }
+  .tags span.new { border-color:#E0B24D; background:#FFFCF2; }
+  .tags span.x::after { content:' ×'; color:var(--muted); }
+  .cvtext { font-family:Consolas,monospace; font-size:11px; line-height:1.55; color:#3A3F3B; background:#FAFAF7; border:1px solid #EEF0EA; border-radius:6px; padding:10px; height:390px; overflow:hidden; white-space:pre-wrap; }
+  .hl { background:#FFF0B3; }
+  .footer { display:flex; justify-content:space-between; align-items:center; padding:14px 24px; border-top:1px solid var(--border); background:var(--raised); border-radius:0 0 10px 10px; }
+  .note { position:absolute; background:#FFF9C4; border:1px solid #E6D96B; font-size:11px; padding:6px 8px; border-radius:4px; width:190px; box-shadow:1px 1px 0 #D8CC5C; }
+  .note b { display:block; margin-bottom:2px; }
+  .states { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; padding:28px 24px 24px; }
+  .state h4 { margin:0 0 8px; font-size:12px; }
+  .toast { display:flex; gap:8px; align-items:center; background:#fff; border:1px solid var(--border); border-left:4px solid var(--ok); border-radius:6px; padding:10px 12px; box-shadow:0 4px 10px rgba(0,0,0,.06); }
+  .toast.err { border-left-color:var(--err); }
+  .modal { background:#fff; border:1px solid var(--border); border-radius:8px; padding:14px; box-shadow:0 6px 16px rgba(0,0,0,.08); }
+  .modal p { margin:6px 0 12px; color:var(--muted); }
+  .alert { background:#FFF7F6; border:1px solid #F1C4BF; color:var(--err); border-radius:6px; padding:8px 10px; font-weight:600; margin:0 0 10px; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <p class="title">US-08 – HR reviews and edits AI-extracted CV information · Low-fidelity wireframe</p>
+  <p class="sub">Status: <b>Proposed design – NOT implemented in the application.</b> Based on existing page <code>/candidate-details/:id?jobPostingId=</code> (CandidateDetails.jsx) and the project's Ant Design theme (primary #23433A, paper #F3F4EF).</p>
+
+  <!-- FRAME A -->
+  <div class="frame">
+    <span class="frame-label">FRAME A · Edit mode with one validation error and one edited field</span>
+    <div class="topbar">
+      <div><span class="btn">← Quay lại danh sách ứng viên</span> &nbsp; <b style="font-size:16px">Hồ sơ ứng viên #15</b> &nbsp;<span class="badge b-edit">2 thay đổi chưa lưu</span></div>
+      <div><span class="btn ghost">Xem PDF gốc</span></div>
+    </div>
+
+    <div class="summary">
+      <div class="card kv"><div class="k">Tin tuyển dụng</div><div class="v">Java Backend Developer (#42)</div></div>
+      <div class="card kv"><div class="k">AI Score</div><div class="v" style="color:var(--ok)">72.3%</div></div>
+      <div class="card kv"><div class="k">Ngày nộp CV</div><div class="v">15/12/2026</div></div>
+      <div class="card kv"><div class="k">Lần chỉnh sửa gần nhất</div><div class="v">— (chưa có)</div></div>
+    </div>
+
+    <div class="content">
+      <div class="card">
+        <h3>Thông tin trích xuất từ CV</h3>
+        <div class="legend"><span><span class="badge b-ai">AI</span> AI trích xuất, chưa sửa</span><span><span class="badge b-edit">ĐÃ SỬA</span> HR đã chỉnh</span><span><span class="badge b-miss">THIẾU</span> AI không trích xuất được</span><span><span class="badge b-ro">CHỈ ĐỌC</span> lấy từ tài khoản</span></div>
+
+        <div class="field"><div class="label">Họ và tên <span class="req">*</span></div>
+          <div><div class="input readonly">Tran Thi B <span class="badge b-ro">CHỈ ĐỌC</span></div><div class="hint">Lấy từ tài khoản ứng viên (backend không tin dữ liệu form).</div></div></div>
+
+        <div class="field"><div class="label">Email <span class="req">*</span></div>
+          <div><div class="input readonly">tran.b@example.com <span class="badge b-ro">CHỈ ĐỌC</span></div></div></div>
+
+        <div class="field"><div class="label">Số điện thoại</div>
+          <div><div class="input error">0909 12 34 <span class="badge b-edit">ĐÃ SỬA</span></div>
+          <div class="errmsg">⚠ Số điện thoại không hợp lệ (9–15 chữ số, cho phép +, khoảng trắng, dấu -).</div>
+          <div class="orig">Giá trị AI: <s>(trống – AI không trích xuất được)</s></div></div></div>
+
+        <div class="field"><div class="label">Ngành nghề (AI)</div>
+          <div><div class="input">INFORMATION-TECHNOLOGY ▾ <span class="badge b-ai">AI · 0.37</span></div><div class="hint">Chọn từ danh sách nhãn của mô hình.</div></div></div>
+
+        <div class="field"><div class="label">Vị trí (AI)</div>
+          <div><div class="input edited">Backend Developer ▾ <span class="badge b-edit">ĐÃ SỬA</span></div>
+          <div class="orig">Giá trị AI: <s>Software Architect</s> (conf. 0.47) · <u>Khôi phục giá trị AI</u></div></div></div>
+
+        <div class="field"><div class="label">Kỹ năng</div>
+          <div><div class="input" style="display:block"><div class="tags"><span class="x">Java</span><span class="x">Spring Boot</span><span class="x">PostgreSQL</span><span class="x">Docker</span><span style="border-style:dashed">+ Thêm kỹ năng</span></div></div>
+          <div class="hint"><span class="badge b-miss">THIẾU</span> Production hiện chưa trích xuất kỹ năng – HR nhập thủ công.</div></div></div>
+
+        <div class="field"><div class="label">Học vấn</div>
+          <div><div class="input" style="color:var(--muted)">+ Thêm học vấn (Bằng cấp · Trường · Năm tốt nghiệp) <span class="badge b-miss">THIẾU</span></div></div></div>
+
+        <div class="field"><div class="label">Kinh nghiệm</div>
+          <div><div class="input" style="color:var(--muted)">+ Thêm kinh nghiệm (Chức danh · Công ty · Từ – Đến) <span class="badge b-miss">THIẾU</span></div></div></div>
+        <div class="note" style="position:static; width:auto; margin-top:10px;"><b>N3 · Scope note</b>Phone/skills/education/experience hiện không được backend lưu – cần bổ sung cột/bảng (xem FRD Gap &amp; backlog EP-06).</div>
+      </div>
+
+      <div class="card">
+        <h3>Nội dung CV gốc (đã trích xuất – chỉ đọc)</h3>
+        <div class="cvtext">TRAN THI B
+Backend Engineer
+tran.b@example.com · <span class="hl">0909 123 456</span>
+
+SUMMARY
+Backend engineer with 4 years building REST APIs ...
+
+SKILLS
+Java, Spring Boot, PostgreSQL, Docker, Redis, AWS
+
+EXPERIENCE
+<span class="hl">Backend Developer</span> – Nexus Global Solutions
+2022-06 – Present
+Designed microservices handling 2M requests/day ...
+
+Junior Developer – Titan Tech
+2020-07 – 2022-05
+
+EDUCATION
+B.Sc. Computer Science – Veridian University, 2020</div>
+        <div class="hint">Đoạn được tô vàng = vị trí giá trị HR đang chỉnh trong CV (hỗ trợ đối chiếu).</div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div style="color:var(--muted)">Mọi thay đổi được ghi lịch sử: người sửa, thời gian, giá trị AI gốc → giá trị mới.</div>
+      <div><span class="btn">Hủy</span> &nbsp; <span class="btn primary disabled">Lưu thay đổi (2)</span></div>
+    </div>
+
+    <div class="note" style="top:250px; right:-6px;"><b>N1 · Validation</b>Lưu bị khóa khi còn lỗi. Lỗi hiển thị dưới trường, kiểm tra cả client &amp; server (400).</div>
+    <div class="note" style="top:470px; right:-6px;"><b>N2 · AI vs HR</b>Trường đã sửa có viền vàng, badge ĐÃ SỬA và dòng "Giá trị AI" gốc + link khôi phục.</div>
+  </div>
+
+  <!-- FRAME B -->
+  <div class="frame">
+    <span class="frame-label">FRAME B · System responses (save success · cancel with unsaved changes · server error)</span>
+    <div class="states">
+      <div class="state">
+        <h4>B1 – Lưu thành công (200)</h4>
+        <div class="toast"><b style="color:var(--ok)">✓</b><div><b>Đã lưu 2 thay đổi</b><br><span style="color:var(--muted)">Vị trí, Số điện thoại · bởi hr@fpt.com.vn · 14:05</span></div></div>
+        <div class="hint" style="margin-top:8px">Sau khi lưu: badge chuyển thành "ĐÃ SỬA" cố định, ô "Lần chỉnh sửa gần nhất" cập nhật, nút Lưu bị khóa lại.</div>
+      </div>
+      <div class="state">
+        <h4>B2 – Hủy khi còn thay đổi chưa lưu</h4>
+        <div class="modal"><b>Bỏ các thay đổi chưa lưu?</b><p>Bạn đã chỉnh 2 trường. Nếu rời trang, các thay đổi này sẽ mất.</p>
+          <div style="text-align:right"><span class="btn">Tiếp tục chỉnh sửa</span> &nbsp; <span class="btn" style="color:var(--err);border-color:var(--err)">Bỏ thay đổi</span></div></div>
+      </div>
+      <div class="state">
+        <h4>B3 – Lỗi hệ thống / mất quyền (500 · 403 · 401)</h4>
+        <div class="alert">Không lưu được thay đổi. Dữ liệu chưa bị thay đổi – vui lòng thử lại.</div>
+        <div class="toast err"><b style="color:var(--err)">!</b><div><b>403 – Bạn không có quyền sửa hồ sơ này</b><br><span style="color:var(--muted)">401 → chuyển về trang đăng nhập, giữ bản nháp trên form.</span></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
